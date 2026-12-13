@@ -1,0 +1,6 @@
+{
+  "name": "Ecosystem Shell",
+  "description": "Unified home portal dashboard, Ed25519 SSO identity issuer, and app switcher for Terminal and StratLab-Pro.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

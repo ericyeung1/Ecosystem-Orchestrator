@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+:root {
+  --eco-bg: #0b0e14;
+  --eco-surface: #131722;
+  --eco-border: #2a2e39;
+  --eco-text: #d1d4dc;
+  --eco-muted: #787b86;
+  --eco-accent: #2962ff;
+  --eco-up: #26a69a;
+  --eco-down: #ef5350;
+  --eco-radius: 8px;
+  --eco-font: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+html,
+body {
+  background-color: var(--eco-bg);
+  color: var(--eco-text);
+  font-family: var(--eco-font);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+}
+
+.eco-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.eco-card {
+  background-color: var(--eco-surface);
+  border: 1px solid var(--eco-border);
+  border-radius: var(--eco-radius);
+}
+
+.eco-mobile-nav {
+  height: calc(56px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (pointer: coarse) {
+  .eco-touch {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

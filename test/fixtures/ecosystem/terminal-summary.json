@@ -1,0 +1,41 @@
+{
+  "service": "terminal",
+  "generatedAt": "2026-12-13T15:00:00Z",
+  "watchlist": [
+    {
+      "instrumentId": "equity:xnas:AAPL",
+      "displaySymbol": "AAPL",
+      "last": 254.35,
+      "changePct": 0.57
+    },
+    {
+      "instrumentId": "equity:xnas:NVDA",
+      "displaySymbol": "NVDA",
+      "last": 148.92,
+      "changePct": 2.14
+    },
+    {
+      "instrumentId": "spot:binance:BTCUSDT",
+      "displaySymbol": "BTC/USDT",
+      "last": 98420.5,
+      "changePct": -0.83
+    },
+    {
+      "instrumentId": "perpetual:hyperliquid:ETH",
+      "displaySymbol": "ETH-PERP",
+      "last": 3612.4,
+      "changePct": 1.35
+    },
+    {
+      "instrumentId": "forex:oanda:EUR_USD",
+      "displaySymbol": "EUR/USD",
+      "last": 1.0842,
+      "changePct": -0.12
+    }
+  ],
+  "activeAlerts": 4,
+  "triggeredAlerts24h": 1,
+  "openPaperPositions": 2,
+  "paperDayPnl": 132.5,
+  "paperCurrency": "USD"
+}

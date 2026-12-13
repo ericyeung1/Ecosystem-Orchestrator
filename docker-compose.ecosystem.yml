@@ -1,0 +1,196 @@
+name: trading-ecosystem
+
+services:
+  ecosystem-shell:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ecosystem-shell
+    restart: unless-stopped
+    ports:
+      - "${SHELL_PORT:-8088}:8088"
+    environment:
+      NODE_ENV: production
+      PORT: "8088"
+      ECOSYSTEM_SHELL_URL: "${ECOSYSTEM_SHELL_URL:-http://localhost:8088}"
+      TERMINAL_PUBLIC_URL: "${TERMINAL_PUBLIC_URL:-http://localhost:5173}"
+      STRATLAB_PUBLIC_URL: "${STRATLAB_PUBLIC_URL:-http://localhost:3000}"
+      ECOSYSTEM_JWT_PRIVATE_KEY: "${ECOSYSTEM_JWT_PRIVATE_KEY:?Set ECOSYSTEM_JWT_PRIVATE_KEY}"
+      ECOSYSTEM_JWT_PUBLIC_KEY: "${ECOSYSTEM_JWT_PUBLIC_KEY:?Set ECOSYSTEM_JWT_PUBLIC_KEY}"
+      ECOSYSTEM_JWT_PUBLIC_KEY_NEXT: "${ECOSYSTEM_JWT_PUBLIC_KEY_NEXT:-}"
+      ECOSYSTEM_JWT_KID: "${ECOSYSTEM_JWT_KID:-eco-key-1}"
+      ECOSYSTEM_OWNER_SUB: "${ECOSYSTEM_OWNER_SUB:-owner}"
+      ECOSYSTEM_OWNER_NAME: "${ECOSYSTEM_OWNER_NAME:-Owner}"
+      ECOSYSTEM_OWNER_PASSWORD: "${ECOSYSTEM_OWNER_PASSWORD:-}"
+      ECOSYSTEM_COOKIE_DOMAIN: "${ECOSYSTEM_COOKIE_DOMAIN:-}"
+      SHELL_DB_PATH: "/app/data/shell.sqlite"
+    volumes:
+      - shell-data:/app/data
+    networks:
+      - ecosystem-net
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:8088/healthz').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  literouter:
+    build:
+      context: "${LITEROUTER_REPO_PATH:-../Literouter}"
+    container_name: ecosystem-literouter
+    restart: unless-stopped
+    # Inference port (18440) is strictly internal to ecosystem-net (never exposed to browser).
+    expose:
+      - "18440"
+    # Admin port (18430) is strictly loopback-bound on the host and never proxied.
+    ports:
+      - "127.0.0.1:18430:18430"
+    environment:
+      LITEROUTE_INFERENCE_PORT: "18440"
+      LITEROUTE_ADMIN_PORT: "18430"
+      LITEROUTE_DATA_DIR: "/app/data"
+    volumes:
+      - literouter-data:/app/data
+    networks:
+      - ecosystem-net
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:18440/health/ready').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  terminal:
+    build:
+      context: "${TERMINAL_REPO_PATH:-../terminal}"
+    container_name: ecosystem-terminal
+    restart: unless-stopped
+    depends_on:
+      ecosystem-shell:
+        condition: service_healthy
+      literouter:
+        condition: service_healthy
+    ports:
+      - "${TERMINAL_PORT:-5173}:5173"
+    environment:
+      PORT: "5173"
+      ECOSYSTEM_SSO: "${ECOSYSTEM_SSO:-optional}"
+      ECOSYSTEM_SHELL_URL: "${ECOSYSTEM_SHELL_URL:-http://localhost:8088}"
+      ECOSYSTEM_JWT_PUBLIC_KEY: "${ECOSYSTEM_JWT_PUBLIC_KEY:?Set ECOSYSTEM_JWT_PUBLIC_KEY}"
+      ECOSYSTEM_JWT_PUBLIC_KEY_NEXT: "${ECOSYSTEM_JWT_PUBLIC_KEY_NEXT:-}"
+      ECOSYSTEM_OWNER_SUB: "${ECOSYSTEM_OWNER_SUB:-owner}"
+      TERMINAL_PUBLIC_URL: "${TERMINAL_PUBLIC_URL:-http://localhost:5173}"
+      STRATLAB_PUBLIC_URL: "${STRATLAB_PUBLIC_URL:-http://localhost:3000}"
+      TERMINAL_API_TOKEN: "${TERMINAL_API_TOKEN:?Set TERMINAL_API_TOKEN}"
+      TERMINAL_SERVICE_SCOPES: "bars.export,smart-money.snapshot.read"
+      STRATLAB_BASE_URL: "http://stratlab:3000"
+      STRATLAB_SERVICE_KEY: "${STRATLAB_SERVICE_KEY:?Set STRATLAB_SERVICE_KEY}"
+      LITEROUTE_BASE_URL: "http://literouter:18440"
+      LITEROUTE_API_KEY: "${LITEROUTE_API_KEY:?Set LITEROUTE_API_KEY}"
+      ECO_EXPORT_BARS: "${ECO_EXPORT_BARS:-1}"
+      ECO_FILLS_PUSH: "${ECO_FILLS_PUSH:-1}"
+      ECO_SUMMARY: "${ECO_SUMMARY:-1}"
+    volumes:
+      - terminal-data:/app/data
+    networks:
+      - ecosystem-net
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:5173/api/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  stratlab:
+    build:
+      context: "${STRATLAB_REPO_PATH:-../StratLab-Pro}"
+    container_name: ecosystem-stratlab
+    restart: unless-stopped
+    depends_on:
+      ecosystem-shell:
+        condition: service_healthy
+      literouter:
+        condition: service_healthy
+    ports:
+      - "${STRATLAB_PORT:-3000}:3000"
+    environment:
+      PORT: "3000"
+      ECOSYSTEM_SSO: "${ECOSYSTEM_SSO:-optional}"
+      ECOSYSTEM_SHELL_URL: "${ECOSYSTEM_SHELL_URL:-http://localhost:8088}"
+      ECOSYSTEM_JWT_PUBLIC_KEY: "${ECOSYSTEM_JWT_PUBLIC_KEY:?Set ECOSYSTEM_JWT_PUBLIC_KEY}"
+      ECOSYSTEM_JWT_PUBLIC_KEY_NEXT: "${ECOSYSTEM_JWT_PUBLIC_KEY_NEXT:-}"
+      ECOSYSTEM_OWNER_SUB: "${ECOSYSTEM_OWNER_SUB:-owner}"
+      TERMINAL_PUBLIC_URL: "${TERMINAL_PUBLIC_URL:-http://localhost:5173}"
+      STRATLAB_PUBLIC_URL: "${STRATLAB_PUBLIC_URL:-http://localhost:3000}"
+      TERMINAL_BASE_URL: "http://terminal:5173"
+      TERMINAL_SERVICE_TOKEN: "${TERMINAL_SERVICE_TOKEN:?Set TERMINAL_SERVICE_TOKEN}"
+      STRATLAB_SERVICE_KEY: "${STRATLAB_SERVICE_KEY:?Set STRATLAB_SERVICE_KEY}"
+      STRATLAB_SERVICE_SCOPES: "journal.fills.write,signals.overlay.read"
+      LITEROUTE_BASE_URL: "http://literouter:18440"
+      LITEROUTE_SERVICE_KEY: "${LITEROUTE_SERVICE_KEY:?Set LITEROUTE_SERVICE_KEY}"
+      ECO_SIGNALS_OVERLAY: "${ECO_SIGNALS_OVERLAY:-1}"
+      ECO_FILLS_INGEST: "${ECO_FILLS_INGEST:-1}"
+      ECO_SUMMARY: "${ECO_SUMMARY:-1}"
+    volumes:
+      - stratlab-data:/app/data
+    networks:
+      - ecosystem-net
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  stratlab-worker:
+    build:
+      context: "${STRATLAB_REPO_PATH:-../StratLab-Pro}"
+    container_name: ecosystem-stratlab-worker
+    restart: unless-stopped
+    command: ["npm", "run", "worker"]
+    depends_on:
+      stratlab:
+        condition: service_healthy
+      literouter:
+        condition: service_healthy
+    environment:
+      ECOSYSTEM_OWNER_SUB: "${ECOSYSTEM_OWNER_SUB:-owner}"
+      TERMINAL_BASE_URL: "http://terminal:5173"
+      TERMINAL_SERVICE_TOKEN: "${TERMINAL_SERVICE_TOKEN:?Set TERMINAL_SERVICE_TOKEN}"
+      LITEROUTE_BASE_URL: "http://literouter:18440"
+      LITEROUTE_SERVICE_KEY: "${LITEROUTE_SERVICE_KEY:?Set LITEROUTE_SERVICE_KEY}"
+    volumes:
+      - stratlab-data:/app/data
+    networks:
+      - ecosystem-net
+
+networks:
+  ecosystem-net:
+    driver: bridge
+
+volumes:
+  shell-data:
+  terminal-data:
+  stratlab-data:
+  literouter-data:

@@ -1,0 +1,30 @@
+{
+  "service": "stratlab",
+  "generatedAt": "2026-12-13T15:00:00Z",
+  "recentBacktests": [
+    {
+      "id": "42",
+      "strategyName": "Momentum Breakout 4h",
+      "cagrPct": 18.2,
+      "maxDrawdownPct": -9.1,
+      "finishedAt": "2026-12-13T14:12:00Z"
+    },
+    {
+      "id": "41",
+      "strategyName": "Mean Reversion RTH",
+      "cagrPct": 12.6,
+      "maxDrawdownPct": -5.4,
+      "finishedAt": "2026-12-12T22:45:00Z"
+    },
+    {
+      "id": "40",
+      "strategyName": "Smart Money Divergence",
+      "cagrPct": 21.8,
+      "maxDrawdownPct": -11.3,
+      "finishedAt": "2026-12-12T16:10:00Z"
+    }
+  ],
+  "runningJobs": 1,
+  "fillsLast7d": 12,
+  "driftWarnings": 0
+}
